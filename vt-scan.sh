@@ -710,13 +710,13 @@ do
         if [[ $RC_CODE -eq 1 ]]
         then
         
-            ((GRACE_ATTEMPT_CNTR++))
             if [[ $GRACE_ATTEMPT_CNTR -lt $P_GRACE_ATTEMPTS ]]
             then
+                ((GRACE_ATTEMPT_CNTR++))
                 logMessage 1 "${BLUE}[ WAIT ]${NC} Gracefully waiting $P_GRACE_DELAY seconds for VirusTotal report (attempt $GRACE_ATTEMPT_CNTR of $P_GRACE_ATTEMPTS)..."
                 sleep $P_GRACE_DELAY
             else
-                if [[ "$P_GRACE_ATTEMPTS" > 0 ]]
+                if [[ $P_GRACE_ATTEMPTS -gt 0 ]]
                 then
                     logMessage 1 "${BLUE}[ SCAN ]${NC} ${YELLOW}All grace attempts failed, VirusTotal report is still not available, therefore skipping file.${NC}"
                 fi
