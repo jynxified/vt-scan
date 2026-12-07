@@ -43,6 +43,12 @@ Welcome to the most fantasmagorical version of **vt-scan** you've ever laid eyes
 
 * **From Dumpster Fire to Delight:** A whole pile of small bugs—plus a few bigger ones—got squashed, mostly boosting security and making the program a lot more stable overall. Among other things, the `-g | --grace` option wasn't working properly and always ran one attempt short. D'oh!
 
+## ## What a wonderful world...
+
+You might have noticed the new `CLAUDE.md` file. So, just to clear up any doubts right off the bat: Yes, this version of **vt-scan** was built with AI assistance alongside good old-fashioned manual coding. Shocking, right? I'm practically sawing off the branch that feeds me (or however that saying goes). I mean, everyone knows real developers don't touch that stuff, right? Only clueless kiddys who have no idea what they're doing.
+
+Okay, fine, you could also view it as a powerful, genuinely useful tool that fits right into an experienced developer's toolkit and makes them even better at their job. But let's rather stick with the whole "AI is evil" narrative. Way catchier for the headlines.
+
 ## ## Prerequisites
 
 To use the VirusTotal web API—and by extension, this script—you’ll need a VirusTotal account. You can create one right here:
