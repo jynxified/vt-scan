@@ -6,7 +6,7 @@
                    \ V /| |_       \__ \ (_| (_| | | | |
                     \_/  \__|      |___/\___\__,_|_| |_|
 
-                      ::: Version 1.1.0 | @Jynx :::
+                      ::: Version 1.2.0 | @Jynx :::
                
  Mail_                 GitHub_                        BLOG_
  jynxified@proton.me | https://github.com/jynxified | https://jynxified.wordpress.com
@@ -37,11 +37,11 @@ Here's how an exemplary run of **vt-scan** looks like:
 - **Slow down, cowboy:** Includes built-in request throttling to artificially delay scans, helping you stay safely within VirusTotal’s daily or per-minute API caps. (Yes, there are limits! See [here](https://docs.virustotal.com/reference/public-vs-premium-api) for more information.)
 - **That comes in handy:** Outputs data in CSV format, making it effortless to parse and process.
 
-## ## What's new in Version 1.1.0?
+## ## What's new in Version 1.2.0?
 
-Step right up, folks, don't be shy! Get your hands on the freshest, absolute best features on the entire planet.
+Welcome to the most fantasmagorical version of **vt-scan** you've ever laid eyes on! I haven't eaten, slept, showered, or spoken to another human being (which, given the whole "no showering" thing, pretty much took care of itself) just so I could overhaul this program and make it better than ever. And all of it purely for your satisfaction. Yep, that's just the kind of person I am!
 
-* **Work-life balance:** The new `-s|--stop-on-match` option stops scanning the moment a hit is found. That way, you can immediately start panicking and running around in circles.
+* **From Dumpster Fire to Delight:** A whole pile of small bugs—plus a few bigger ones—got squashed, mostly boosting security and making the program a lot more stable overall. Among other things, the `-g | --grace` option wasn't working properly and always ran one attempt short. D'oh!
 
 ## ## Prerequisites
 
@@ -209,6 +209,8 @@ Example:
 vt-scan -a ./myAPIkey.txt -v ./iSwearImNotMalware.bin
 ```
 
+Oh, and, by the way, a little treat for all you tech geeks and security die-hards: the VirusTotal API key is never logged or output anywhere. Not under normal conditions, not with `-v`, and not even with `-vv` (see below). Literally nowhere. Pretty slick, huh?
+
 #### Activating Trace mode
 
 ```
@@ -349,6 +351,6 @@ Also, check out my BLOG for news about Cybersecurity, Security Vulnerabilities, 
 [https://jynxified.wordpress.com/](https://jynxified.wordpress.com/)
 
 ## ## History
-
+* **1.2.0 (2026-12-07):** Various bug fixes and improvements.
 * **1.1.0 (2026-10-04):** Option "-s|--stop-on-match" added.
 * **1.0.0 (2026-07-26):** Initial version.

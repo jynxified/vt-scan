@@ -6,6 +6,7 @@
 # jynxified@proton.me
 # 
 # History:
+# 1.2.0 (2026-12-07) - Various bug fixes and improvements.
 # 1.1.0 (2026-10-04) - Option "-s|--stop-on-match" added.
 # 1.0.0 (2026-07-26) - Initial version
 #
@@ -86,7 +87,7 @@ function showHelp {
     echo -e "----------------------------------------------------------------------------------"
     echo -e "                        ${BOLD}Malware Scan Using VirusTotal™ API${NC}"
     echo -e "----------------------------------------------------------------------------------"
-    echo -e "                                  ${BOLD}Version 1.1.0${NC}"
+    echo -e "                                  ${BOLD}Version 1.2.0${NC}"
     echo -e "----------------------------------------------------------------------------------"
     echo -e "    ${ICON_MAIL}jynxified@proton.me | ${ICON_GITHUB} ${BLUE}github.com/jynxified${NC} | ${ICON_BLOG}${BLUE}jynxified.wordpress.com${NC}"
     echo -e "----------------------------------------------------------------------------------"
