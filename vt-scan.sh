@@ -154,8 +154,26 @@ function validateParam {
     fi
 }
 
+#
+# Validates that the value of a numeric input parameter is a non-negative integer.
+#
+# Input parameters:
+#  - [1] : The name of the input parameter.
+#  - [2] : The value of the input parameter.
+#
+function validateNonNegativeInteger {
 
-# Parse input parameters. 
+    local paramName=$1
+    local paramValue=$2
+    if [[ ! "$paramValue" =~ ^[0-9]+$ ]]
+    then
+        echo -e "${RED}Option \"$paramName\" requires a non-negative integer, but got \"$paramValue\".${NC}"
+        exit 1
+    fi
+}
+
+
+# Parse input parameters.
 while [[ $# -gt 0 ]]
 do
     case $1 in
@@ -166,17 +184,20 @@ do
             ;;
         -t|--throttle)
             validateParam $1 $2
-            P_SCAN_THROTTLE_DELAY=$2
+            validateNonNegativeInteger "$1" "$2"
+            P_SCAN_THROTTLE_DELAY=$((10#$2))
             shift 2
             ;;
         -g|--grace)
             validateParam $1 $2
-            P_GRACE_ATTEMPTS=$2
+            validateNonNegativeInteger "$1" "$2"
+            P_GRACE_ATTEMPTS=$((10#$2))
             shift 2
             ;;
         -m|--maxdepth)
             validateParam $1 $2
-            P_MAXDEPTH=$2
+            validateNonNegativeInteger "$1" "$2"
+            P_MAXDEPTH=$((10#$2))
             shift 2
             ;;
         -s|--stop-on-match)
