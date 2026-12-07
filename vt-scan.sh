@@ -302,13 +302,18 @@ function uploadFile {
     API_KEY=$1
     FILE=$2
 
+    # Quote the path for curl's form syntax, so that characters such as ";" or "," in file names are not
+    # interpreted as form-part parameters. Backslashes and double quotes have to be escaped inside the quotes.
+    local quotedFile=${FILE//\\/\\\\}
+    quotedFile=${quotedFile//\"/\\\"}
+
     logMessage 1 "${BLUE}[ SCAN ]${NC} Uploading file: ${BLUE}$VT_URL${NC}"
 
     VT_UPLOAD_RESPONSE=$(curl -s --request POST \
         --url $VT_URL \
         --header "accept: application/json" \
         --header "content-type: multipart/form-data" \
-        --form "file=@$FILE" \
+        --form "file=@\"$quotedFile\"" \
         --header @- <<<"x-apikey: $API_KEY")
     RC_CODE=$?
 
