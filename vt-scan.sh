@@ -239,56 +239,6 @@ function logMessage {
 }
 
 #
-# Check if a VirusTotal scan report already exists for a file.
-#
-# Input parameters:
-#  - [1] : The VirusTotal API key to use.
-#  - [2] : The path and name of the file to be scanned.
-#
-# Return values:
-#  - 0 : Scan report for the file is available.
-#  - 1 : Request failed.
-#  - 2 : No scan report available, the file is unknown to VirusTotal.
-#
-function checkForExistingReport {
-
-    API_KEY=$1
-    FILE=$2
-    
-    CHECKSUM=$(sha256sum "$FILE" | sed 's/ .*$//g')
-    URL="$VT_URL/$CHECKSUM"
-
-    logMessage 2 "${BLUE}[ SCAN ]${NC} Calling URL: $URL"
-
-    RESPONSE=$(curl -s --request GET \
-        --url $URL/$CHECKSUM \
-        --header "x-apikey: $API_KEY")
-    
-    ERROR_CODE=$?
-    if [ $ERROR_CODE != 0 ]
-    then
-        logMessage 1 "${BLUE}[ SCAN ]${NC} ${RED}GET request failed, error code $ERROR_CODE:${NC} $URL"
-        if [ "$VERBOSE_LEVEL" != 2 ]
-        then
-            logMessage 1 "${BLUE}[ SCAN ]${NC} ${MAGENTA}$RESPONSE${NC}"
-        fi
-        ((FAILED_CNTR++))
-        return 1
-    fi
-        
-    logMessage 2 "${BLUE}[ SCAN ]${NC} Response: ${MAGENTA}$RESPONSE${NC}"
-    
-    if [[ $(echo "$RESPONSE" | fgrep -c "NotFoundError") == 0 ]]
-    then
-        return 2
-    fi
-    
-    echo "$RESPONSE"
-    
-    return 0
-}
-
-#
 # Upload file to VirusTotal for malware analysis.
 #
 # Input parameters:
@@ -311,8 +261,8 @@ function uploadFile {
         --url $VT_URL \
         --header "accept: application/json" \
         --header "content-type: multipart/form-data" \
-        --header "x-apikey: $API_KEY" \
-        --form "file=@$FILE")
+        --form "file=@$FILE" \
+        --header @- <<<"x-apikey: $API_KEY")
     RC_CODE=$?
 
     if [ $RC_CODE != 0 ]
@@ -433,7 +383,7 @@ function scanFile {
     
     VT_SCAN_RESPONSE=$(curl -s --request GET \
         --url $VT_URL/$CHECKSUM \
-        --header "x-apikey: $API_KEY")
+        --header @- <<<"x-apikey: $API_KEY")
     RC_CODE=$?
     
     if [ $RC_CODE != 0 ]
@@ -539,6 +489,11 @@ function scanFile {
 ####################################################################################################
 
 #
+# Create all files (e.g. the log file) readable and writable for the owner only.
+#
+umask 077
+
+#
 # Verify that all required external commands are available.
 #
 if ! command -v jq >/dev/null 2>&1
@@ -571,7 +526,7 @@ then
     exit 1
 fi
 
-logMessage 2 "${BLUE}[ INIT ]${NC} VirusTotal API key: ${YELLOW}$VT_API_KEY${NC}"
+logMessage 2 "${BLUE}[ INIT ]${NC} VirusTotal API key loaded."
 
 #
 # Resolve and locate all files for scanning based on the specified paths.
