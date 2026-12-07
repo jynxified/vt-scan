@@ -125,7 +125,7 @@ vt-scan -a ./myAPIkey.txt ./somedir/*.txt
 
 Use this option to specify a delay in seconds between consecutive VirusTotal queries. Depending on your VirusTotal account type (free or paid, remember?), only a certain number of requests are allowed per time frame (4 per minute and 500 per day for free accounts).
 
-This option is **optional**, i.e. you can use it but you don't have to. If you omit it, the default value of 0 will be used, which, usurprisingly, means no delay whatsoever, scan requests will run immediately one after another.
+This option is **optional**, i.e. you can use it but you don't have to. If you omit it, the default value of 0 will be used, which, usurprisingly, means no delay whatsoever, scan requests will run immediately one after another. The maximum is 3600 seconds, i.e. one hour. If you need even longer breaks between two scans, you might want to reconsider your life choices (or just upgrade your VirusTotal account).
 
 Example:
 
@@ -147,7 +147,7 @@ However, if a file is new to VirusTotal, running a full scan and generating the 
 
 This is where this option comes into play. It defines the number of attempts **vt-scan** should try to retrieve the report for a newly uploaded file from VirusTotal. There is a fixed 10-second pause between each attempt. If the report is still not available after these attempts, the file is skipped with a corresponding note.
 
-This option is **optional**, i.e. you can use it but you don't have to. If you omit it, the default value of 5 will be used, which means that **vt-scan** will perform 5 attempts to get a file's report.
+This option is **optional**, i.e. you can use it but you don't have to. If you omit it, the default value of 5 will be used, which means that **vt-scan** will perform 5 attempts to get a file's report. The maximum is 60 attempts, which adds up to a whopping 10 minutes of patient waiting per file.
 
 Example:
 
@@ -165,7 +165,7 @@ Another pro tip: Avoid setting this value too low. A full scan takes a bit of ti
 
 As mentioned above, if a directory path is provided, **vt-scan** will search that directory and its subdirectories for files. This particular option limits the maximum directory depth to be searched. Or, in less tech-heavy terms: depending on the set value, **vt-scan** searches up to that many levels of subdirectories.
 
-This option is **optional**, which, again, means that you can use it but you don't have to. If you omit it, the default value of 10 will be used, which means that **vt-scan** will scan up to 10 subdirectories. The lowest allowed value is 0, in this case, only the root directory is searched, and all subdirectories are skipped.
+This option is **optional**, which, again, means that you can use it but you don't have to. If you omit it, the default value of 10 will be used, which means that **vt-scan** will scan up to 10 subdirectories. The lowest allowed value is 0, in this case, only the root directory is searched, and all subdirectories are skipped. The highest allowed value is 100, which should be plenty, unless your directory tree doubles as a rabbit hole.
 
 If you pass a direct file path, this option is ignored.
 

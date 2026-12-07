@@ -41,6 +41,11 @@ ICON_SKULL="\U0001F480"
 ICON_WARNING="\U0001F50D"
 ICON_OKAY="\u2705"
 
+# Upper limits of the numeric options
+readonly MAX_SCAN_THROTTLE_DELAY=3600
+readonly MAX_GRACE_ATTEMPTS=60
+readonly MAX_MAXDEPTH=100
+
 # Variables
 P_API_KEY_FILE=""
 P_SCAN_THROTTLE_DELAY=0
@@ -102,7 +107,7 @@ function showHelp {
     echo -e "\t\t\t\tDepending on your account type, VirusTotal only allows a certain"
     echo -e "\t\t\t\tnumber of requests (4 per minute and 500 per day for free accounts)."
     echo -e "\t\t\t\tThis option can be used to throttle scan requests accordingly. The"
-    echo -e "\t\t\t\tdefault value is $P_SCAN_THROTTLE_DELAY."
+    echo -e "\t\t\t\tdefault value is $P_SCAN_THROTTLE_DELAY, the maximum is $MAX_SCAN_THROTTLE_DELAY."
     echo    
     echo -e "  ${MAGENTA}-g, --grace ATTEMPTS${NC}\t\t${BOLD}OPTIONAL${NC}. The number of attempts to retrieve a file's VirusTotal"
     echo -e "\t\t\t\tscan report while it is still in progress. Scanning new files (i.e.,"
@@ -110,10 +115,11 @@ function showHelp {
     echo -e "\t\t\t\tIn this case, the program will pause and repeatedly try to retrieve"
     echo -e "\t\t\t\tthe report. The default value is $P_GRACE_ATTEMPTS, with a $P_GRACE_DELAY-second delay between"
     echo -e "\t\t\t\tconsecutive attempts. If the report still cannot be retrieved after"
-    echo -e "\t\t\t\tthis \"grace period,\" the file will be skipped."
+    echo -e "\t\t\t\tthis \"grace period,\" the file will be skipped. The maximum is $MAX_GRACE_ATTEMPTS."
     echo    
     echo -e "  ${MAGENTA}-m, --maxdepth DEPTH${NC}\t\t${BOLD}OPTIONAL${NC}. Maximum recursion depth for subdirectory file searches."
-    echo -e "\t\t\t\tThe default value is $P_MAXDEPTH. The value 0 means no recursion."
+    echo -e "\t\t\t\tThe default value is $P_MAXDEPTH, the maximum is $MAX_MAXDEPTH. The value 0 means"
+    echo -e "\t\t\t\tno recursion."
     echo    
     echo -e "  ${MAGENTA}-s, --stop-on-match${NC}\t\t${BOLD}OPTIONAL${NC}. This option tells the scan to stop immediately on the"
     echo -e "\t\t\t\tfirst match (suspicious or malicious). If you omit it, vt-scan"
@@ -159,19 +165,23 @@ function validateParam {
 }
 
 #
-# Validates that the value of a numeric input parameter is a non-negative integer.
+# Validates that the value of a numeric input parameter is an integer between 0 and the given maximum.
+# Leading zeros are allowed. The number of significant digits is checked before any arithmetic is done, so
+# overlong values cannot overflow.
 #
 # Input parameters:
 #  - [1] : The name of the input parameter.
 #  - [2] : The value of the input parameter.
+#  - [3] : The maximum allowed value.
 #
-function validateNonNegativeInteger {
+function validateIntegerRange {
 
     local paramName=$1
     local paramValue=$2
-    if [[ ! "$paramValue" =~ ^[0-9]+$ ]]
+    local maxValue=$3
+    if [[ ! "$paramValue" =~ ^0*([0-9]{1,9})$ ]] || (( 10#${BASH_REMATCH[1]} > maxValue ))
     then
-        echo -e "${RED}Option \"$paramName\" requires a non-negative integer, but got \"$paramValue\".${NC}"
+        echo -e "${RED}Option \"$paramName\" requires an integer between 0 and $maxValue, but got \"$paramValue\".${NC}"
         exit 1
     fi
 }
@@ -188,19 +198,19 @@ do
             ;;
         -t|--throttle)
             validateParam $1 $2
-            validateNonNegativeInteger "$1" "$2"
+            validateIntegerRange "$1" "$2" "$MAX_SCAN_THROTTLE_DELAY"
             P_SCAN_THROTTLE_DELAY=$((10#$2))
             shift 2
             ;;
         -g|--grace)
             validateParam $1 $2
-            validateNonNegativeInteger "$1" "$2"
+            validateIntegerRange "$1" "$2" "$MAX_GRACE_ATTEMPTS"
             P_GRACE_ATTEMPTS=$((10#$2))
             shift 2
             ;;
         -m|--maxdepth)
             validateParam $1 $2
-            validateNonNegativeInteger "$1" "$2"
+            validateIntegerRange "$1" "$2" "$MAX_MAXDEPTH"
             P_MAXDEPTH=$((10#$2))
             shift 2
             ;;
