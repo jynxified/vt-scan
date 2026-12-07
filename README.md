@@ -77,7 +77,10 @@ Make the script executable:
 ```bash
 chmod +x vt-scan.sh
 ```
-
+Install `jq` if you don't already have this ridiculously handy little tool on your machine:
+```bash
+sudo apt update && apt install jq
+```
 And that's it. I told you: it's so easy a fool could do it. And I'm a person of my word.
 
 ## ## Usage

@@ -372,6 +372,43 @@ function getMalwareCertaintyLevel {
 }
 
 #
+# Reads the engine statistics ("last_analysis_stats") from a VirusTotal file report.
+#
+# Globals (set):
+#  - MALICIOUS_HITS, SUSPICIOUS_HITS, UNDETECTED_HITS, HARMLESS_HITS
+#
+# Input parameters:
+#  - [1] : The JSON response of the VirusTotal file report request.
+#
+# Return values:
+#  - 0 : All four statistics were read and are non-negative integers.
+#  - 1 : The response is not valid JSON or lacks valid engine statistics.
+#
+function readAnalysisStats {
+
+    local response=$1
+    local stats
+    local value
+
+    stats=$(jq -r '.data.attributes.last_analysis_stats
+        | [.malicious, .suspicious, .undetected, .harmless]
+        | map(tostring)
+        | join(" ")' <<<"$response") || return 1
+
+    read -r MALICIOUS_HITS SUSPICIOUS_HITS UNDETECTED_HITS HARMLESS_HITS <<<"$stats"
+
+    for value in "$MALICIOUS_HITS" "$SUSPICIOUS_HITS" "$UNDETECTED_HITS" "$HARMLESS_HITS"
+    do
+        if [[ ! "$value" =~ ^[0-9]+$ ]]
+        then
+            return 1
+        fi
+    done
+
+    return 0
+}
+
+#
 # Scan a single file for malware using VirusTotal.
 #
 # Input parameters:
@@ -438,11 +475,13 @@ function scanFile {
 
         logMessage 2 "${BLUE}[ SCAN ]${NC} Scan report is available."
     
-        # Extract the relevant numbers from the report.    
-        MALICIOUS_HITS=$(echo "$VT_SCAN_RESPONSE" | sed -e 's/^.*malicious\": \([0-9]*\),/\1/g' -e 's/ .*$//g')
-        SUSPICIOUS_HITS=$(echo "$VT_SCAN_RESPONSE" | sed -e 's/^.*suspicious\": \([0-9]*\),/\1/g' -e 's/ .*$//g')
-        UNDETECTED_HITS=$(echo "$VT_SCAN_RESPONSE" | sed -e 's/^.*undetected\": \([0-9]*\),/\1/g' -e 's/ .*$//g')
-        HARMLESS_HITS=$(echo "$VT_SCAN_RESPONSE" | sed -e 's/^.*harmless\": \([0-9]*\),/\1/g' -e 's/ .*$//g')
+        # Extract the relevant numbers from the engine statistics of the report.
+        if ! readAnalysisStats "$VT_SCAN_RESPONSE"
+        then
+            logMessage 1 "${BLUE}[ SCAN ]${NC} ${RED}Report has no valid analysis statistics, skipping file.${NC}"
+            ((FAILED_CNTR++))
+            return 2 # Scan failed
+        fi
         FULL_HITS=$((MALICIOUS_HITS + SUSPICIOUS_HITS + UNDETECTED_HITS + HARMLESS_HITS))
         
         logMessage 1 "${BLUE}[ SCAN ]${NC} Scan result: ${RED}$MALICIOUS_HITS${NC} malicious marks, ${YELLOW}$SUSPICIOUS_HITS${NC} suspicious marks, ${BLUE}$UNDETECTED_HITS${NC} undetected marks, ${GREEN}$HARMLESS_HITS${NC} harmless marks"
@@ -498,6 +537,15 @@ function scanFile {
 ####################################################################################################
 # Main code
 ####################################################################################################
+
+#
+# Verify that all required external commands are available.
+#
+if ! command -v jq >/dev/null 2>&1
+then
+    echo -e "${RED}Required command \"jq\" was not found. Please install it first (e.g. \"sudo apt install jq\").${NC}"
+    exit 1
+fi
 
 #
 # Load and validate VirusTotal web API key
