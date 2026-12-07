@@ -228,7 +228,7 @@ vt-scan -a ./myAPIkey.txt -vv ./gimmeYourCreditCardData.exe
 #### Using log file output
 
 ```
--l, --log FILE
+-l, --logfile FILE
 ```
 
 Let's say you're not into console output and want to be one of them cool kids who write their logs to files instead. One solution would be to use a standard Linux redirection operator (that's the cute "`>`" character, in case you didn't know). Or, instead, you could use this super cool, totally intuitive option that does the exact same thing as the redirection operator and literally nothing different: it redirects all output from **vt-scan** into the file you specify here. Amazing, right? The world is saved.

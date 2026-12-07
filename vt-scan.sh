@@ -124,7 +124,7 @@ function showHelp {
     echo -e "\t\t\t\tfor each executed processing step. Displays even more information"
     echo -e "\t\t\t\tthan -v | --verbose."
     echo    
-    echo -e "  ${MAGENTA}-l, --log FILE${NC}\t\t${BOLD}OPTIONAL${NC}. Writes all debug and trace messages to the specified log"
+    echo -e "  ${MAGENTA}-l, --logfile FILE${NC}\t\t${BOLD}OPTIONAL${NC}. Writes all debug and trace messages to the specified log"
     echo -e "\t\t\t\tfile instead of printing them to the console. This option only takes"
     echo -e "\t\t\t\teffect if the -v or -vv option is also used."
     echo
@@ -233,7 +233,7 @@ function logMessage {
         then
             echo -e "$LOG_LINE"
         else
-            echo -e "$LOG_LINE" >>$P_LOGFILE
+            echo -e "$LOG_LINE" >>"$P_LOGFILE"
         fi
     fi
 }
