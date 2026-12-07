@@ -20,17 +20,12 @@
 
 # Text colors
 BOLD="\e[1m"
-BOLD_BLUE="\e[1;34m"
 BLUE="\e[34m"
 RED="\e[31m"
 GREEN="\e[32m"
-CYAN="\e[36m"
-WHITE="\e[37m"
-BOLD_MAGENTA="\e[1;35m"
 MAGENTA="\e[35m"
 YELLOW="\e[33m"
 GREY="\e[90m"
-BLINK="\e[5m"
 NC="\e[0m"
 
 # Icons
@@ -192,24 +187,24 @@ while [[ $# -gt 0 ]]
 do
     case $1 in
         -a|--apikey)
-            validateParam $1 $2
+            validateParam "$1" "$2"
             P_API_KEY_FILE="$2"
             shift 2
             ;;
         -t|--throttle)
-            validateParam $1 $2
+            validateParam "$1" "$2"
             validateIntegerRange "$1" "$2" "$MAX_SCAN_THROTTLE_DELAY"
             P_SCAN_THROTTLE_DELAY=$((10#$2))
             shift 2
             ;;
         -g|--grace)
-            validateParam $1 $2
+            validateParam "$1" "$2"
             validateIntegerRange "$1" "$2" "$MAX_GRACE_ATTEMPTS"
             P_GRACE_ATTEMPTS=$((10#$2))
             shift 2
             ;;
         -m|--maxdepth)
-            validateParam $1 $2
+            validateParam "$1" "$2"
             validateIntegerRange "$1" "$2" "$MAX_MAXDEPTH"
             P_MAXDEPTH=$((10#$2))
             shift 2
@@ -228,7 +223,7 @@ do
             shift
             ;;
         -l|--logfile)
-            validateParam $1 $2
+            validateParam "$1" "$2"
             P_LOGFILE=$2
             shift 2
             ;;
@@ -327,7 +322,7 @@ function uploadFile {
         
     logMessage 2 "${BLUE}[ SCAN ]${NC} Response: ${MAGENTA}$VT_UPLOAD_RESPONSE${NC}"
 
-    if [[ $(echo "$VT_UPLOAD_RESPONSE" | fgrep -c "\"error\"") != 0 ]]
+    if [[ $(echo "$VT_UPLOAD_RESPONSE" | grep -F -c "\"error\"") != 0 ]]
     then
         UPLOAD_ERROR=$(echo "$VT_UPLOAD_RESPONSE" | sed -e 's/^.*code\": \"//g' -e 's/\".*$//g')
         logMessage 1 "${BLUE}[ SCAN ]${NC} ${RED}Upload was rejected by VirusTotal, error code: \"$UPLOAD_ERROR\".${NC}"
@@ -521,7 +516,7 @@ function scanFile {
     logMessage 2 "${BLUE}[ SCAN ]${NC} Verifying whether a VirusTotal scan report exists: ${BLUE}$VT_URL/$CHECKSUM${NC}"
     
     VT_SCAN_RESPONSE=$(curl -s --request GET \
-        --url $VT_URL/$CHECKSUM \
+        --url "$VT_URL/$CHECKSUM" \
         --header @- <<<"x-apikey: $API_KEY")
     RC_CODE=$?
     
@@ -535,7 +530,7 @@ function scanFile {
     
     logMessage 2 "${BLUE}[ SCAN ]${NC} Response: ${MAGENTA}$VT_SCAN_RESPONSE${NC}"
     
-    if [[ $(echo "$VT_SCAN_RESPONSE" | fgrep -c "\"NotFoundError\"") != 0 ]] # File was not uploaded to VT yet.
+    if [[ $(echo "$VT_SCAN_RESPONSE" | grep -F -c "\"NotFoundError\"") != 0 ]] # File was not uploaded to VT yet.
     then
         
         if [[ -n "$UPLOADED_ANALYSIS_ID" ]]
@@ -546,7 +541,7 @@ function scanFile {
 
         logMessage 2 "${BLUE}[ SCAN ]${NC} File was not uploaded to VirusTotal yet."
 
-        uploadFile $API_KEY "$FILE"
+        uploadFile "$API_KEY" "$FILE"
         RC_CODE=$?
 
         if [[ $RC_CODE == 0 ]]
@@ -556,7 +551,7 @@ function scanFile {
             return 2 # Scan failed
         fi
 
-    elif [[ $(echo "$VT_SCAN_RESPONSE" | fgrep -c "\"last_analysis_stats\"") != 0 ]] # Scan report is available
+    elif [[ $(echo "$VT_SCAN_RESPONSE" | grep -F -c "\"last_analysis_stats\"") != 0 ]] # Scan report is available
     then
 
         logMessage 2 "${BLUE}[ SCAN ]${NC} Scan report is available."
@@ -573,25 +568,25 @@ function scanFile {
         logMessage 1 "${BLUE}[ SCAN ]${NC} Scan result: ${RED}$MALICIOUS_HITS${NC} malicious marks, ${YELLOW}$SUSPICIOUS_HITS${NC} suspicious marks, ${BLUE}$UNDETECTED_HITS${NC} undetected marks, ${GREEN}$HARMLESS_HITS${NC} harmless marks"
         
         OVERALL_RESULT="unspecified"
-        if [[ "$MALICIOUS_HITS" > 0 ]]
+        if [[ $MALICIOUS_HITS -gt 0 ]]
         then
             OVERALL_RESULT="malicious"
             ((MALICIOUS_FILES_CNTR++))
-            MALICIOUS_HITS_PERCENTAGE=$(calcPercentage $MALICIOUS_HITS $FULL_HITS)
-            MALICIOUS_CERTAINTY=$(getMalwareCertaintyLevel $MALICIOUS_HITS_PERCENTAGE)
-            MALICIOUS_FILES+=("$(echo "$FILE (certainty: $MALICIOUS_HITS_PERCENTAGE% -> $MALICIOUS_HITS/$FULL_HITS [$MALICIOUS_CERTAINTY])")")
-        elif [[ "$SUSPICIOUS_HITS" > 0 ]]
+            MALICIOUS_HITS_PERCENTAGE=$(calcPercentage "$MALICIOUS_HITS" "$FULL_HITS")
+            MALICIOUS_CERTAINTY=$(getMalwareCertaintyLevel "$MALICIOUS_HITS_PERCENTAGE")
+            MALICIOUS_FILES+=("$FILE (certainty: $MALICIOUS_HITS_PERCENTAGE% -> $MALICIOUS_HITS/$FULL_HITS [$MALICIOUS_CERTAINTY])")
+        elif [[ $SUSPICIOUS_HITS -gt 0 ]]
         then
             OVERALL_RESULT="suspicious"
             ((SUSPICIOUS_FILES_CNTR++))
-            SUSPICIOUS_HITS_PERCENTAGE=$(calcPercentage $SUSPICIOUS_HITS $FULL_HITS)
-            SUSPICIOUS_CERTAINTY=$(getMalwareCertaintyLevel $SUSPICIOUS_HITS_PERCENTAGE)
-            SUSPICIOUS_FILES+=("$(echo "$FILE (certainty: $SUSPICIOUS_HITS_PERCENTAGE% -> $SUSPICIOUS_HITS/$FULL_HITS [$SUSPICIOUS_CERTAINTY])")")
-        elif [[ "$UNDETECTED_HITS" > 0 ]]
+            SUSPICIOUS_HITS_PERCENTAGE=$(calcPercentage "$SUSPICIOUS_HITS" "$FULL_HITS")
+            SUSPICIOUS_CERTAINTY=$(getMalwareCertaintyLevel "$SUSPICIOUS_HITS_PERCENTAGE")
+            SUSPICIOUS_FILES+=("$FILE (certainty: $SUSPICIOUS_HITS_PERCENTAGE% -> $SUSPICIOUS_HITS/$FULL_HITS [$SUSPICIOUS_CERTAINTY])")
+        elif [[ $UNDETECTED_HITS -gt 0 ]]
         then
             OVERALL_RESULT="undetected"
             ((UNDETECTED_FILES_CNTR++))
-        elif [[ "$HARMLESS_HITS" > 0 ]]
+        elif [[ $HARMLESS_HITS -gt 0 ]]
         then
             OVERALL_RESULT="harmless"
             ((HARMLESS_FILES_CNTR++))
@@ -606,7 +601,7 @@ function scanFile {
         
         return 0 # Scan successful
     
-    elif [[ $(echo "$VT_SCAN_RESPONSE" | egrep -c "(QuotaExceededError|429 Too Many Requests)") != 0 ]]
+    elif [[ $(echo "$VT_SCAN_RESPONSE" | grep -E -c "(QuotaExceededError|429 Too Many Requests)") != 0 ]]
     then
     
         exitOnQuotaExceeded
@@ -654,7 +649,8 @@ fi
 
 logMessage 2 "${BLUE}[ INIT ]${NC} Reading API key from file: ${BLUE}$P_API_KEY_FILE${NC}"
 
-VT_API_KEY=$(cat "$P_API_KEY_FILE" | egrep "[a-z0-9]+" | head -n 1)
+VT_API_KEY=$(grep -E -m 1 "[a-z0-9]+" "$P_API_KEY_FILE")
+VT_API_KEY=${VT_API_KEY//[[:space:]]/}
 if [ "$VT_API_KEY" == "" ]
 then
     echo -e "${RED}No valid API key found in file:${NC} $P_API_KEY_FILE"
@@ -713,7 +709,7 @@ do
     while :
     do
     
-        scanFile $VT_API_KEY "$FILE"
+        scanFile "$VT_API_KEY" "$FILE"
         RC_CODE=$?
         
         if [[ $RC_CODE -eq 1 ]]
@@ -750,7 +746,7 @@ do
     fi
     
     # Take a break before the next scan if throttling was configured.
-    if [[ ($P_SCAN_THROTTLE_DELAY > 0) && ("$SCANNED_FILES_CNTR" != "$NUM_FILES") ]]
+    if [[ $P_SCAN_THROTTLE_DELAY -gt 0 && "$SCANNED_FILES_CNTR" != "$NUM_FILES" ]]
     then
         logMessage 1 "${BLUE}[ WAIT ]${NC} Throttling scan speed, waiting $P_SCAN_THROTTLE_DELAY second(s)..."
         sleep $P_SCAN_THROTTLE_DELAY
@@ -766,7 +762,7 @@ TIME_DIFF=$((END_TIME - START_TIME))
 #
 logMessage 1 "${BLUE}[STATUS]${NC} ${BOLD}$PROCESSED_PATHS_CNTR path(s) processed, $SCANNED_FILES_CNTR file(s) scanned, duration $(date -u -d "@$TIME_DIFF" +%H:%M:%S)${NC}: ${RED}$MALICIOUS_FILES_CNTR${NC} malicious, ${YELLOW}$SUSPICIOUS_FILES_CNTR${NC} suspicious, ${BLUE}$UNDETECTED_FILES_CNTR${NC} undetected, ${GREEN}$HARMLESS_FILES_CNTR${NC} harmless, ${GREY}$SKIPPED_CNTR${NC} skipped, ${MAGENTA}$FAILED_CNTR${NC} failed"
 
-if [[ "$MALICIOUS_FILES_CNTR" > 0 ]]
+if [[ $MALICIOUS_FILES_CNTR -gt 0 ]]
 then
     logMessage 1 "${BLUE}[RESULT]${NC} ${ICON_SKULL} ${RED}${MALICIOUS_FILES_CNTR} malicious file(s) detected:${NC}"
     for MALICIOUS_FILE in "${MALICIOUS_FILES[@]}"
@@ -774,7 +770,7 @@ then
         logMessage 1 "${BLUE}[RESULT]${NC}      ${RED}$MALICIOUS_FILE${NC}"
     done
 fi
-if [[ "$SUSPICIOUS_FILES_CNTR" > 0 ]]
+if [[ $SUSPICIOUS_FILES_CNTR -gt 0 ]]
 then
     logMessage 1 "${BLUE}[RESULT]${NC} ${ICON_WARNING} ${YELLOW}${SUSPICIOUS_FILES_CNTR} suspicious file(s) detected:${NC}"
     for SUSPICIOUS_FILE in "${SUSPICIOUS_FILES[@]}"
