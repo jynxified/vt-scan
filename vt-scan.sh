@@ -55,6 +55,10 @@ P_PATHS=()
 P_FILES=()
 
 VT_URL="https://www.virustotal.com/api/v3/files"
+VT_ANALYSES_URL="https://www.virustotal.com/api/v3/analyses"
+
+UPLOADED_ANALYSIS_ID=""
+ANALYSIS_COMPLETED="N"
 
 PROCESSED_PATHS_CNTR=0
 SCANNED_FILES_CNTR=0
@@ -260,7 +264,19 @@ function logMessage {
 }
 
 #
+# Prints a message on the exceeded VirusTotal request quota and terminates the script.
+#
+function exitOnQuotaExceeded {
+
+    echo -e "${RED}You exceeded the maximum number of allowed requests for your VirusTotal account. Use -t|--throttle or wait for the rate limit to reset.${NC}"
+    exit 1
+}
+
+#
 # Upload file to VirusTotal for malware analysis.
+#
+# Globals (set):
+#  - UPLOADED_ANALYSIS_ID : The id of the analysis started by a successful upload.
 #
 # Input parameters:
 #  - [1] : The VirusTotal API key to use.
@@ -307,7 +323,89 @@ function uploadFile {
         return 2 # Upload rejected
     fi
 
+    UPLOADED_ANALYSIS_ID=$(jq -r '.data.id // empty' <<<"$VT_UPLOAD_RESPONSE" 2>/dev/null)
+    if [[ ! "$UPLOADED_ANALYSIS_ID" =~ ^[A-Za-z0-9+/=_-]+$ ]]
+    then
+        logMessage 1 "${BLUE}[ SCAN ]${NC} ${RED}Upload response contains no valid analysis id.${NC}"
+        UPLOADED_ANALYSIS_ID=""
+        ((FAILED_CNTR++))
+        return 2 # Upload rejected
+    fi
+
+    logMessage 2 "${BLUE}[ SCAN ]${NC} Upload accepted, analysis ID: ${MAGENTA}$UPLOADED_ANALYSIS_ID${NC}"
+
     return 0 # Upload successful
+}
+
+#
+# Checks whether the analysis started by the upload of the current file has been completed. Does nothing
+# if the current file was not uploaded or its analysis has already been completed.
+#
+# Globals (read):
+#  - UPLOADED_ANALYSIS_ID : The id of the analysis started by the upload of the current file.
+#
+# Globals (set):
+#  - ANALYSIS_COMPLETED : "Y" as soon as VirusTotal reports the analysis as completed.
+#
+# Input parameters:
+#  - [1] : The VirusTotal API key to use.
+#
+# Return values:
+#  - 0 : No analysis is pending, the file report can be retrieved.
+#  - 1 : The analysis is still queued or in progress.
+#  - 2 : The analysis status could not be retrieved or the analysis failed.
+#
+function checkUploadedAnalysis {
+
+    local apiKey=$1
+    local response
+    local rcCode
+    local status
+
+    if [[ -z "$UPLOADED_ANALYSIS_ID" || "$ANALYSIS_COMPLETED" == "Y" ]]
+    then
+        return 0 # No analysis pending
+    fi
+
+    logMessage 2 "${BLUE}[ SCAN ]${NC} Checking analysis status: ${BLUE}$VT_ANALYSES_URL/$UPLOADED_ANALYSIS_ID${NC}"
+
+    response=$(curl -s --request GET \
+        --url "$VT_ANALYSES_URL/$UPLOADED_ANALYSIS_ID" \
+        --header "accept: application/json" \
+        --header @- <<<"x-apikey: $apiKey")
+    rcCode=$?
+
+    if [[ $rcCode -ne 0 ]]
+    then
+        logMessage 1 "${BLUE}[ SCAN ]${NC} ${RED}Analysis status request failed, error code $rcCode.${NC}"
+        ((FAILED_CNTR++))
+        return 2 # Analysis status unavailable
+    fi
+
+    logMessage 2 "${BLUE}[ SCAN ]${NC} Response: ${MAGENTA}$response${NC}"
+
+    if grep -q -E "(QuotaExceededError|429 Too Many Requests)" <<<"$response"
+    then
+        exitOnQuotaExceeded
+    fi
+
+    status=$(jq -r '.data.attributes.status // empty' <<<"$response" 2>/dev/null)
+    case "$status" in
+        completed)
+            logMessage 2 "${BLUE}[ SCAN ]${NC} Analysis is completed."
+            ANALYSIS_COMPLETED="Y"
+            return 0 # Analysis completed
+            ;;
+        queued|in-progress)
+            logMessage 2 "${BLUE}[ SCAN ]${NC} Analysis is currently $status."
+            return 1 # Analysis in progress
+            ;;
+        *)
+            logMessage 1 "${BLUE}[ SCAN ]${NC} ${RED}Unexpected analysis status \"$status\", skipping file.${NC}"
+            ((FAILED_CNTR++))
+            return 2 # Analysis failed
+            ;;
+    esac
 }
 
 #
@@ -397,6 +495,14 @@ function scanFile {
     API_KEY=$1
     FILE=$2
 
+    # Wait until the analysis of a previously uploaded file has been completed.
+    checkUploadedAnalysis "$API_KEY"
+    RC_CODE=$?
+    if [[ $RC_CODE -ne 0 ]]
+    then
+        return $RC_CODE # Scan report queued (1) or scan failed (2)
+    fi
+
     # Search for existing VT scan report.
     CHECKSUM=$(sha256sum "$FILE" | sed 's/ .*$//g')
     
@@ -423,6 +529,12 @@ function scanFile {
     if [[ $(echo "$VT_SCAN_RESPONSE" | fgrep -c "\"NotFoundError\"") != 0 ]] # File was not uploaded to VT yet.
     then
         
+        if [[ -n "$UPLOADED_ANALYSIS_ID" ]]
+        then
+            logMessage 2 "${BLUE}[ SCAN ]${NC} File was uploaded already, but its report is not available yet."
+            return 1 # Scan report queued
+        fi
+
         logMessage 2 "${BLUE}[ SCAN ]${NC} File was not uploaded to VirusTotal yet."
 
         uploadFile $API_KEY "$FILE"
@@ -435,13 +547,7 @@ function scanFile {
             return 2 # Scan failed
         fi
 
-    elif [[ $(echo "$VT_SCAN_RESPONSE" | fgrep -c "\"status\": \"queued\"") != 0 ]] # Scan report is currently in progress
-    then
-    
-       logMessage 2 "${BLUE}[ SCAN ]${NC} Scan report is currently in progress."
-       return 1 # Scan report queued
-        
-    elif [[ ( $(echo "$VT_SCAN_RESPONSE" | fgrep -c "\"last_analysis_stats\"") != 0) || ($(echo "$VT_SCAN_RESPONSE" | fgrep -c "\"status\": \"completed\"") != 0) ]] # Scan report is available
+    elif [[ $(echo "$VT_SCAN_RESPONSE" | fgrep -c "\"last_analysis_stats\"") != 0 ]] # Scan report is available
     then
 
         logMessage 2 "${BLUE}[ SCAN ]${NC} Scan report is available."
@@ -494,8 +600,7 @@ function scanFile {
     elif [[ $(echo "$VT_SCAN_RESPONSE" | egrep -c "(QuotaExceededError|429 Too Many Requests)") != 0 ]]
     then
     
-        echo -e "${RED}You exceeded the maximum number of allowed requests for your VirusTotal account. Use -t|--throttle or wait for the rate limit to reset.${NC}"
-        exit 1
+        exitOnQuotaExceeded
     
     else
 
@@ -580,6 +685,8 @@ do
     ((PROCESSED_PATHS_CNTR++))
     
     GRACE_ATTEMPT_CNTR=0
+    UPLOADED_ANALYSIS_ID=""
+    ANALYSIS_COMPLETED="N"
     
     logMessage 1 "${BLUE}[ SCAN ]${NC} ${BOLD}Scanning #$PROCESSED_PATHS_CNTR${NC}: ${BLUE}$FILE${NC}"
 
