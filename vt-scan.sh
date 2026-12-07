@@ -260,15 +260,15 @@ done
 #
 function logMessage {
 
-    VERBOSE_LEVEL=$1
-    LOG_LINE=$2
-    if [[ ("$VERBOSE_LEVEL" == "0") || ("$VERBOSE_LEVEL" == "1" && "$P_VERBOSE_MODE" == "Y") || ("$VERBOSE_LEVEL" == "2" && "$P_ULTRA_VERBOSE_MODE" == "Y") ]]
+    local verboseLevel=$1
+    local logLine=$2
+    if [[ ("$verboseLevel" == "0") || ("$verboseLevel" == "1" && "$P_VERBOSE_MODE" == "Y") || ("$verboseLevel" == "2" && "$P_ULTRA_VERBOSE_MODE" == "Y") ]]
     then
-        if [[ ("$VERBOSE_LEVEL" == "0") || ("$P_LOGFILE" == "") ]]
+        if [[ ("$verboseLevel" == "0") || ("$P_LOGFILE" == "") ]]
         then
-            echo -e "$LOG_LINE"
+            echo -e "$logLine"
         else
-            echo -e "$LOG_LINE" >>"$P_LOGFILE"
+            echo -e "$logLine" >>"$P_LOGFILE"
         fi
     fi
 }
@@ -315,10 +315,7 @@ function uploadFile {
     if [ $RC_CODE != 0 ]
     then
         logMessage 1 "${BLUE}[ SCAN ]${NC} ${RED}Upload failed, error code: $RC_CODE.${NC}"
-        if [ "$VERBOSE_LEVEL" != 2 ]
-        then
-            logMessage 1 "${BLUE}[ SCAN ]${NC} ${MAGENTA}$VT_UPLOAD_RESPONSE${NC}"
-        fi
+        logMessage 1 "${BLUE}[ SCAN ]${NC} Response: ${MAGENTA}$VT_UPLOAD_RESPONSE${NC}"
         ((FAILED_CNTR++))
         return 1 # Upload failed
     fi
@@ -526,10 +523,7 @@ function scanFile {
     if [ $RC_CODE != 0 ]
     then
         logMessage 1 "${BLUE}[ SCAN ]${NC} ${RED}Request failed, error code $RC_CODE.${NC}"
-        if [ "$VERBOSE_LEVEL" != 2 ]
-        then
-            logMessage 1 "${BLUE}[ SCAN ]${NC} ${MAGENTA}$VT_UPLOAD_RESPONSE${NC}"
-        fi
+        logMessage 1 "${BLUE}[ SCAN ]${NC} Response: ${MAGENTA}$VT_SCAN_RESPONSE${NC}"
         ((FAILED_CNTR++))
         return 2 # Scan failed
     fi
