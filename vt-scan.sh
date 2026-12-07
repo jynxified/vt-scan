@@ -624,11 +624,11 @@ do
         scanFile $VT_API_KEY "$FILE"
         RC_CODE=$?
         
-        if [[ "$RC_CODE" == 1 ]]
+        if [[ $RC_CODE -eq 1 ]]
         then
         
             ((GRACE_ATTEMPT_CNTR++))
-            if [[ "$GRACE_ATTEMPT_CNTR" < "$P_GRACE_ATTEMPTS" ]]
+            if [[ $GRACE_ATTEMPT_CNTR -lt $P_GRACE_ATTEMPTS ]]
             then
                 logMessage 1 "${BLUE}[ WAIT ]${NC} Gracefully waiting $P_GRACE_DELAY seconds for VirusTotal report (attempt $GRACE_ATTEMPT_CNTR of $P_GRACE_ATTEMPTS)..."
                 sleep $P_GRACE_DELAY
@@ -640,7 +640,7 @@ do
                 ((SKIPPED_CNTR++))
                 break
             fi      
-        elif [[ "$RC_CODE" == 3 ]]
+        elif [[ $RC_CODE -eq 3 ]]
         then
             ABORT_SCAN="Y"
             break
