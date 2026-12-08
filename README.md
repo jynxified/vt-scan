@@ -17,7 +17,7 @@
 
 [![ShellCheck](https://github.com/jynxified/vt-scan/actions/workflows/shellcheck.yml/badge.svg)](https://github.com/jynxified/vt-scan/actions/workflows/shellcheck.yml)
 [![License: CC BY-NC-ND 4.0](https://img.shields.io/badge/License-CC%20BY--NC--ND%204.0-lightgrey.svg)](https://creativecommons.org/licenses/by-nc-nd/4.0/)
-[![Built with AI-Assistance](https://img.shields.io/badge/Built%20with-AI--Assistance-D97757?logo=claude&logoColor=white)](https://claude.com/claude-code)
+[![Built with AI assistance](https://img.shields.io/badge/Built%20with-AI%20assistance-D97757?logo=claude&logoColor=white)](https://claude.com/claude-code)
 
 **vt-scan** is a Bash script designed to easily check individual files or entire directories for malware using the **VirusTotal™ web API**.
 
