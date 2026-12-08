@@ -14,6 +14,11 @@
 ```
 
 # ## vt-scan
+
+[![ShellCheck](https://github.com/jynxified/vt-scan/actions/workflows/shellcheck.yml/badge.svg)](https://github.com/jynxified/vt-scan/actions/workflows/shellcheck.yml)
+[![License: CC BY-NC-ND 4.0](https://img.shields.io/badge/License-CC%20BY--NC--ND%204.0-lightgrey.svg)](https://creativecommons.org/licenses/by-nc-nd/4.0/)
+[![Built with AI-Assistance](https://img.shields.io/badge/Built%20with-AI--Assistance-D97757?logo=claude&logoColor=white)](https://claude.com/claude-code)
+
 **vt-scan** is a Bash script designed to easily check individual files or entire directories for malware using the **VirusTotal™ web API**.
 
 In case you are scratching your head wondering, "What on earth is VirusTotal?", it begs the question of why you are reading this README in the first place. But hey, don't worry, I'm here to help.
@@ -256,13 +261,13 @@ Normally, there's no need to explain the output of a Bash script in detail, as i
 Unless you're running in debug or trace mode, each scanned file produces output that looks roughly like this:
 
 ```
-"undetected"|0|0|61|0|"/home/jynx/tmp/scantest/file1.txt"
+"undetected"|0|0|61|0|"/path/to/scantest/file1.txt"
 ```
 
 Obviously, it's a CSV-formatted line, like I said before. The interesting part, though, isn't the format itself, but rather the meaning behind each individual cell.
 
 ```
-  "undetected"|0|0|61|0|"/home/jynx/tmp/scantest/file1.txt"
+  "undetected"|0|0|61|0|"/path/to/scantest/file1.txt"
         |      | |  | |        |
       Scan     | |  | |      Path and name
      result    | |  | |      of scanned file
@@ -292,7 +297,7 @@ In the example above, all 61 engines flagged the file as "Undetected".
 Here’s a slightly more colorful mixed result (which I completely made up):
 
 ```
-"malicious"|5|2|53|1|"/home/jynx/tmp/scantest/file1.txt"
+"malicious"|5|2|53|1|"/path/to/scantest/file1.txt"
 ```
 
 This file was flagged as "Malicious" by 5 engines, "Suspicious" by 2, "Undetected" by 53, and "Harmless" by 1.
